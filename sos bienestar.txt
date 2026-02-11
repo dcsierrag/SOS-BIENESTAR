@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8e44ad;
+            --secondary: #48dbfb;
+            --soft-bg: #f9f7ff;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Estética Orgánica */
+        .wheel-wrap {
+            position: relative;
+            width: 280px;
+            height: 280px;
+        }
+
+        .wheel-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #fff;
+            box-shadow: 0 12px 30px rgba(142, 68, 173, 0.15);
+            background: conic-gradient(
+                #dcdde1 0% 25%, #f5f6fa 25% 50%, 
+                #dcdde1 50% 75%, #f5f6fa 75% 100%
+            );
+            transition: transform 4s cubic-bezier(0.1, 0, 0.1, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wheel-center {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .indicator {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            z-index: 10;
+        }
+
+        .spin-btn {
+            margin-top: 30px;
+            padding: 18px 45px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(108, 92, 231, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .spin-btn:hover { transform: scale(1.05); filter: brightness(1.1); }
+
+        /* Modal de Pausa */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 40px;
+            text-align: center;
+            max-width: 300px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.1);
+            animation: floatIn 0.8s ease-out;
+        }
+
+        @keyframes floatIn {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .main-icon {
+            font-size: 4.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .card h2 { color: #2d3436; font-size: 1.6rem; margin: 10px 0; }
+        .card p { color: #636e72; font-size: 1.1rem; line-height: 1.6; }
+
+        /* Animaciones */
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="indicator">👇</div>
+    <div class="wheel-wrap">
+        <div class="wheel-canvas" id="wheel">
+            <div class="wheel-center"><i class="fas fa-leaf"></i></div>
+        </div>
+    </div>
+
+    <button class="spin-btn" onclick="spinWheel()">TOMAR UNA PAUSA</button>
+
+    <div class="overlay" id="overlay">
+        <div class="card">
+            <div id="iconContainer"></div>
+            <h2 id="resTitle"></h2>
+            <p id="resDesc"></p>
+            <button class="spin-btn" onclick="closeModal()" style="width: 100%;">LO INTENTARÉ</button>
+        </div>
+    </div>
+
+    <script>
+        const actividades = [
+            {
+                t: "Abrazo de calma",
+                d: "Cruza tus brazos y date un abrazo firme. Siente el peso de tus manos. Es un recordatorio de que estás aquí para ti.",
+                i: "fas fa-hands-holding",
+                p: "pulse"
+            },
+            {
+                t: "Suelta los hombros",
+                d: "Súbelos hasta tus orejas con fuerza y déjalos caer de golpe. Imagina que ahí dejas ir lo que te pesaba hoy.",
+                i: "fas fa-feather-pointed",
+                p: "pulse"
+            },
+            {
+                t: "Mirada al horizonte",
+                d: "Busca el punto más lejano que veas por una ventana. Deja que tus ojos descansen de la pantalla un momento.",
+                i: "fas fa-seedling",
+                p: "pulse"
+            },
+            {
+                t: "Mano en el corazón",
+                d: "Cierra los ojos un segundo. Siente tu latido y respira suave. No tienes que correr, este momento es tuyo.",
+                i: "fas fa-heart",
+                p: "pulse"
+            },
+            {
+                t: "Sacude la energía",
+                d: "Mueve tus manos como si estuvieras salpicando agua. Suelta la rigidez de tus dedos y muñecas.",
+                i: "fas fa-sparkles",
+                p: "pulse"
+            }
+        ];
+
+        let rotation = 0;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Sonido tipo cuenco zen
+        function playZenSound() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime); // Nota La
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 2);
+        }
+
+        function spinWheel() {
+            const wheel = document.getElementById('wheel');
+            rotation += (1800 + Math.floor(Math.random() * 360)); 
+            wheel.style.transform = `rotate(${rotation}deg)`;
+
+            setTimeout(() => {
+                const item = actividades[Math.floor(Math.random() * actividades.length)];
+                document.getElementById('resTitle').innerText = item.t;
+                document.getElementById('resDesc').innerText = item.d;
+                document.getElementById('iconContainer').innerHTML = `<i class="${item.i} main-icon ${item.p}"></i>`;
+                document.getElementById('overlay').style.display = 'flex';
+                playZenSound();
+            }, 4000);
+        }
+
+        function closeModal() {
+            document.getElementById('overlay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
